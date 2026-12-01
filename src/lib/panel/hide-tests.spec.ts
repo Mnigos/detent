@@ -78,6 +78,17 @@ describe('hideTests preference', () => {
 		expect(store.getSnapshot().isHidingTests).toBe(false)
 	})
 
+	it('picks up filters saved before it started listening', async () => {
+		const store = newStore()
+		await fakeBrowser.storage.local.set({ [HIDE_TESTS_KEY]: true, [HIDE_TRANSLATIONS_KEY]: true })
+		const stop = followHideFilters(store)
+		await vi.waitFor(() => {
+			expect(store.getSnapshot().isHidingTests).toBe(true)
+			expect(store.getSnapshot().isHidingTranslations).toBe(true)
+		})
+		stop()
+	})
+
 	it('ignores other keys and other storage areas', async () => {
 		const store = newStore()
 		const stop = followHideFilters(store)
