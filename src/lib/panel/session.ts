@@ -142,8 +142,8 @@ export async function createReviewSession(
 						shown[layerIndex]?.files.findIndex((file) => file.path === position?.path) ?? 0,
 				}
 			: position
-	// Both filters are read together, so the window before `followHideFilters` listens stays as
-	// short as it was with one.
+	// `followHideFilters` reads both again once it listens, so a change from another tab in between
+	// still lands.
 	const [isHidingTests, isHidingTranslations] = await Promise.all([
 		readHideTests(),
 		readHideTranslations(),

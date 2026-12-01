@@ -57,6 +57,16 @@ export function followHideFilters(store: PanelStore): () => void {
 				store.dispatch({ type: action, isHiding: changes[key]?.newValue === true })
 	}
 	browser.storage.onChanged.addListener(onChanged)
+	// A change saved after the session read the filters and before this listener existed would be
+	// lost; one more read once the listener is on catches it. The store ignores unchanged values.
+	let isStopped = false
+	for (const filter of Object.keys(FILTERS) as HideFilter[])
+		void readFilter(filter).then((isHiding) => {
+			if (!isStopped) store.dispatch({ type: FILTERS[filter].action, isHiding })
+		})
 
-	return () => browser.storage.onChanged.removeListener(onChanged)
+	return () => {
+		isStopped = true
+		browser.storage.onChanged.removeListener(onChanged)
+	}
 }
