@@ -142,6 +142,12 @@ export async function createReviewSession(
 						shown[layerIndex]?.files.findIndex((file) => file.path === position?.path) ?? 0,
 				}
 			: position
+	// Both filters are read together, so the window before `followHideFilters` listens stays as
+	// short as it was with one.
+	const [isHidingTests, isHidingTranslations] = await Promise.all([
+		readHideTests(),
+		readHideTranslations(),
+	])
 	const store = createPanelStore(layers, {
 		position: savedPosition,
 		viewed: readViewed(anchorIds),
@@ -153,8 +159,8 @@ export async function createReviewSession(
 					collapsedSections: COLLAPSED_PRIORITY_SECTIONS,
 				}
 			: {}),
-		isHidingTests: await readHideTests(),
-		isHidingTranslations: await readHideTranslations(),
+		isHidingTests,
+		isHidingTranslations,
 		savePosition: (position) => {
 			void browser.storage.session
 				.set({ [key]: { ...position, path: currentFile(store.getSnapshot())?.path } })

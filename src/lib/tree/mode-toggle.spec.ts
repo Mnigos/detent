@@ -87,8 +87,8 @@ describe('Hide translations toggle', () => {
 			expect(button?.getAttribute('aria-pressed')).toBe(String(isHidingTranslations))
 			expect(button?.title).toBe(
 				isHidingTranslations
-					? 'Show translations'
-					: 'Hide translations, keeping one source copy (English) of each text',
+					? 'Show translated copies'
+					: 'Hide translated copies and keep only the source file',
 			)
 			expect(
 				toggle.element.querySelector('[data-detent-tests]')?.getAttribute('aria-pressed'),

@@ -112,9 +112,7 @@ describe('Panel Hide translations', () => {
 	it('shows an unpressed Hide i18n button and no translation hint by default', () => {
 		renderTranslations()
 		expect(button('Hide i18n')?.getAttribute('aria-pressed')).toBe('false')
-		expect(button('Hide i18n')?.title).toBe(
-			'Hide translations, keeping one source copy (English) of each text',
-		)
+		expect(button('Hide i18n')?.title).toBe('Hide translated copies and keep only the source file')
 		expect(host.textContent).toContain('de.ts')
 		expect(translationHint()).toBeUndefined()
 	})
@@ -123,7 +121,7 @@ describe('Panel Hide translations', () => {
 		renderTranslations()
 		act(() => button('Hide i18n')?.click())
 		expect(button('Hide i18n')?.getAttribute('aria-pressed')).toBe('true')
-		expect(button('Hide i18n')?.title).toBe('Show translations')
+		expect(button('Hide i18n')?.title).toBe('Show translated copies')
 		expect(host.textContent).not.toContain('de.ts')
 		expect(host.textContent).not.toContain('Translated text')
 		expect(host.textContent).toContain('en.ts')
