@@ -44,7 +44,7 @@ export function Panel({ store, onScrollToFile, onToggleViewed }: PanelProps) {
 			style={{ top: TOP, height: `calc(100vh - ${TOP})` }}
 			className="fixed right-0 z-[9000] flex w-80 flex-col border-neutral-300 border-l bg-white font-sans text-neutral-900 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-100"
 		>
-			<header className="flex items-center gap-2 border-neutral-200 border-b px-3 py-2 dark:border-neutral-800">
+			<header className="flex flex-wrap items-center gap-2 border-neutral-200 border-b px-3 py-2 dark:border-neutral-800">
 				<span className="font-semibold text-sm tracking-tight">detent</span>
 				<span className="text-neutral-500 text-xs tabular-nums">
 					{state.layerIndex + 1} / {state.layers.length}
@@ -61,22 +61,6 @@ export function Panel({ store, onScrollToFile, onToggleViewed }: PanelProps) {
 				>
 					Raw order
 				</button>
-				<FilterButton
-					label="Hide tests"
-					title={state.isHidingTests ? 'Show test files' : 'Hide test files'}
-					isPressed={state.isHidingTests}
-					onToggle={() => toggleHideTests(store)}
-				/>
-				<FilterButton
-					label="Hide i18n"
-					title={
-						state.isHidingTranslations
-							? 'Show translations'
-							: 'Hide translations, keeping one source copy (English) of each text'
-					}
-					isPressed={state.isHidingTranslations}
-					onToggle={() => toggleHideTranslations(store)}
-				/>
 				<button
 					type="button"
 					onClick={() => store.dispatch({ type: 'toggle-collapsed' })}
@@ -85,6 +69,25 @@ export function Panel({ store, onScrollToFile, onToggleViewed }: PanelProps) {
 				>
 					`
 				</button>
+				{/* The filters get their own row: four buttons do not fit beside the title in w-80. */}
+				<div className="flex basis-full gap-2">
+					<FilterButton
+						label="Hide tests"
+						title={state.isHidingTests ? 'Show test files' : 'Hide test files'}
+						isPressed={state.isHidingTests}
+						onToggle={() => toggleHideTests(store)}
+					/>
+					<FilterButton
+						label="Hide i18n"
+						title={
+							state.isHidingTranslations
+								? 'Show translations'
+								: 'Hide translations, keeping one source copy (English) of each text'
+						}
+						isPressed={state.isHidingTranslations}
+						onToggle={() => toggleHideTranslations(store)}
+					/>
+				</div>
 			</header>
 
 			<div className="min-h-0 flex-1 overflow-y-auto">
