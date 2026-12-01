@@ -37,6 +37,7 @@ const state = (overrides: Partial<PanelState> = {}): PanelState => ({
 	isAnalyzing: false,
 	isTrailingExpanded: false,
 	isHidingTests: false,
+	isHidingTranslations: false,
 	...overrides,
 })
 

@@ -241,3 +241,84 @@ describe('review session cache integration', () => {
 		session.stop()
 	})
 })
+
+const TRANSLATION_DIFF = ['messages/en.ts', 'messages/de.ts', 'messages/en.spec.ts']
+	.map(
+		(path) =>
+			`diff --git a/${path} b/${path}
+--- a/${path}
++++ b/${path}
+@@ -1 +1 @@
+-old
++new
+`,
+	)
+	.join('')
+
+describe('review session hide filters', () => {
+	beforeEach(() => {
+		vi.mocked(requestLayerLabels).mockResolvedValue(undefined)
+	})
+	it('restores Hide translations from its local key before showing the review', async () => {
+		vi.mocked(requestPullRequestDiff).mockResolvedValue(TRANSLATION_DIFF)
+		vi.mocked(browser.storage.local.get).mockImplementation(async () => ({
+			hideTranslations: true,
+			hideTests: true,
+		}))
+		const session = await createReviewSession(
+			ctx,
+			{ owner: 'owner', repo: 'repo', number: 1, tab: 'changes' },
+			() => new Set(),
+		)
+		try {
+			expect(browser.storage.local.get).toHaveBeenCalledWith('hideTranslations')
+			expect(session.store.getSnapshot()).toMatchObject({
+				isHidingTranslations: true,
+				isHidingTests: true,
+			})
+			expect(
+				session.store.getSnapshot().layers.flatMap((layer) => layer.files.map((file) => file.path)),
+			).toEqual(['messages/en.ts'])
+			expect(
+				session.store
+					.getSnapshot()
+					.groupLayers.flatMap((layer) => layer.files.map((file) => file.path)),
+			).toEqual(expect.arrayContaining(['messages/en.ts', 'messages/de.ts', 'messages/en.spec.ts']))
+		} finally {
+			session.stop()
+		}
+	})
+
+	it('leaves translations visible when only Hide tests was saved', async () => {
+		vi.mocked(requestPullRequestDiff).mockResolvedValue(TRANSLATION_DIFF)
+		vi.mocked(browser.storage.local.get).mockImplementation(async () => ({ hideTests: true }))
+		const session = await createReviewSession(
+			ctx,
+			{ owner: 'owner', repo: 'repo', number: 1, tab: 'changes' },
+			() => new Set(),
+		)
+		try {
+			expect(session.store.getSnapshot()).toMatchObject({
+				isHidingTranslations: false,
+				isHidingTests: true,
+			})
+			expect(
+				session.store.getSnapshot().layers.flatMap((layer) => layer.files.map((file) => file.path)),
+			).toEqual(expect.arrayContaining(['messages/en.ts', 'messages/de.ts']))
+		} finally {
+			session.stop()
+		}
+	})
+
+	it('unsubscribes from shared filter changes when the review session stops', async () => {
+		const session = await createReviewSession(
+			ctx,
+			{ owner: 'owner', repo: 'repo', number: 1, tab: 'changes' },
+			() => new Set(),
+		)
+		const listener = vi.mocked(browser.storage.onChanged.addListener).mock.calls.at(-1)?.[0]
+		expect(listener).toBeTypeOf('function')
+		session.stop()
+		expect(browser.storage.onChanged.removeListener).toHaveBeenCalledWith(listener)
+	})
+})

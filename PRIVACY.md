@@ -88,7 +88,7 @@ Everything the extension stores stays in your browser's extension storage:
   for the same diff (the last five revisions of each pull request),
 - cached Priority Review rankings, per pull request, model and diff revision (the last five
   revisions of each pull request),
-- whether the Hide tests switch is on,
+- whether the Hide tests and Hide translations switches are on,
 - in session storage, until the browser closes: the review position of each pull request you opened and
   whether you clicked to group a large pull request,
 - diff sizes for pull request lists and headers: owner, repository, pull request number,

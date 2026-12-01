@@ -1,6 +1,6 @@
 import { observeMutations } from '../panel/github-dom'
 import { isLayerComplete, type PanelState, viewedCount } from '../panel/store'
-import { hiddenTestPaths } from '../panel/test-filter'
+import { hiddenPaths } from '../panel/test-filter'
 
 const LAYER_ORDER_STEP = 1000
 // Prefix of the sticky badge on a file the model marked as worth a careful read.
@@ -155,8 +155,8 @@ export function createDiffView(anchorIds: ReadonlyMap<string, string>) {
 			if (header.hidden !== state.isRaw) header.hidden = state.isRaw
 			if (header.parentElement !== list) list.append(header)
 		}
-		// Hidden test files leave the page in every mode, Files included.
-		const hidden = new Set([...hiddenTestPaths(state)].flatMap((path) => anchorIds.get(path) ?? []))
+		// Hidden test files and translations leave the page in every mode, Files included.
+		const hidden = new Set([...hiddenPaths(state)].flatMap((path) => anchorIds.get(path) ?? []))
 		for (const [id, header] of headers)
 			if (!state.layers.some((layer) => layer.id === id)) {
 				header.remove()

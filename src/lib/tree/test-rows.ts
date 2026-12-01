@@ -37,7 +37,7 @@ export function createNativeRowFilter(paths: Iterable<string>) {
 	}
 }
 
-/** "12 test files hidden · Show", shown only while the filter hides something. */
+/** "12 test files hidden · Show" (or translations), shown only while the filter hides something. */
 export function createHiddenTestsHint(onShow: () => void) {
 	const element = document.createElement('div')
 	element.className = 'fgColor-muted'

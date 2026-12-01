@@ -70,6 +70,7 @@ beforeEach(async () => {
 		onToggleSection: vi.fn(),
 		onSetMode: vi.fn(),
 		onToggleTests: vi.fn(),
+		onToggleTranslations: vi.fn(),
 	}
 	store = createPanelStore(LAYERS, {
 		status: 'Ready',

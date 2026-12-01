@@ -7,7 +7,17 @@ import {
 	type PanelLayer,
 	viewedCount,
 } from './store'
-import { hiddenTestPaths, hiddenTestsHint, withoutTests } from './test-filter'
+import {
+	hiddenFileFilter,
+	hiddenPaths,
+	hiddenTestPaths,
+	hiddenTestsHint,
+	hiddenTranslationPaths,
+	hiddenTranslationsHint,
+	translationFiles,
+	withoutFiles,
+	withoutTests,
+} from './test-filter'
 
 const file = (path: string, role: FileRole = 'server') => ({
 	path,
@@ -206,5 +216,196 @@ describe('hide-tests in the panel store', () => {
 		const store = storeOf({ status: '', savePosition })
 		store.dispatch({ type: 'hide-tests', isHiding: true })
 		expect(savePosition).not.toHaveBeenCalled()
+	})
+})
+
+const ENGLISH = file('messages/en.ts')
+const GERMAN = file('messages/de.ts')
+const FRENCH = file('messages/fr.ts')
+const LOCALE_TEST = file('messages/de.spec.ts', 'test')
+const ENGLISH_TEST = file('messages/en.spec.ts', 'test')
+const TRANSLATION_LAYERS = [
+	layer('source', ENGLISH, ENGLISH_TEST),
+	layer('translations', GERMAN, FRENCH, LOCALE_TEST),
+	layer('app', file('app.ts'), file('app.spec.ts', 'test')),
+]
+const TRANSLATION_PRIORITY = [
+	{ ...layer('urgent', FRENCH), isCollapsible: true },
+	{ ...layer('source', ENGLISH, GERMAN, ENGLISH_TEST, LOCALE_TEST), isCollapsible: true },
+]
+const translationStore = (options: Partial<Parameters<typeof createPanelStore>[1]> = {}) =>
+	createPanelStore(TRANSLATION_LAYERS, {
+		status: '',
+		savePosition: vi.fn(),
+		priorityLayers: TRANSLATION_PRIORITY,
+		...options,
+	})
+
+describe('translation file filters', () => {
+	it('finds families across layers regardless of filter settings', () => {
+		const store = translationStore()
+		expect(translationFiles(store.getSnapshot())).toEqual(
+			new Set([GERMAN.path, FRENCH.path, LOCALE_TEST.path]),
+		)
+		expect(hiddenTranslationPaths(store.getSnapshot())).toEqual(new Set())
+		expect(hiddenPaths(store.getSnapshot())).toEqual(new Set())
+	})
+
+	it('drops matching files and empty layers without mutating the original layers', () => {
+		const store = translationStore({ isHidingTranslations: true })
+		const state = store.getSnapshot()
+		const shown = withoutFiles(TRANSLATION_LAYERS, hiddenFileFilter(state))
+		expect(shown.map((entry) => entry.id)).toEqual(['source', 'app'])
+		expect(paths(shown)).toEqual([
+			[ENGLISH.path, ENGLISH_TEST.path],
+			['app.ts', 'app.spec.ts'],
+		])
+		expect(TRANSLATION_LAYERS[1]?.files).toEqual([GERMAN, FRENCH, LOCALE_TEST])
+		expect(shown[0]).toMatchObject({ name: 'source', summary: '', isTrailing: false })
+	})
+
+	it('returns the original layers when no file matches', () => {
+		expect(withoutFiles(TRANSLATION_LAYERS, () => false)).toBe(TRANSLATION_LAYERS)
+	})
+
+	it('unites both filters without counting a translated test twice', () => {
+		const state = translationStore({
+			isHidingTests: true,
+			isHidingTranslations: true,
+		}).getSnapshot()
+		expect(hiddenPaths(state)).toEqual(
+			new Set([GERMAN.path, FRENCH.path, LOCALE_TEST.path, ENGLISH_TEST.path, 'app.spec.ts']),
+		)
+		expect(hiddenFileFilter(state)(ENGLISH)).toBe(false)
+		expect(hiddenFileFilter(state)(GERMAN)).toBe(true)
+		expect(hiddenFileFilter(state)(ENGLISH_TEST)).toBe(true)
+	})
+
+	it.each([
+		[1, '1 translation hidden'],
+		[3, '3 translations hidden'],
+	])('says %i as "%s"', (count, text) => {
+		expect(hiddenTranslationsHint(count)).toBe(text)
+	})
+})
+
+describe('hide-translations in the panel store', () => {
+	it('defaults to showing translations and ignores a repeated filter action', () => {
+		const store = translationStore()
+		const before = store.getSnapshot()
+		expect(before.isHidingTranslations).toBe(false)
+		store.dispatch({ type: 'hide-translations', isHiding: false })
+		expect(store.getSnapshot()).toBe(before)
+	})
+
+	it('filters immediately at creation and restores the original group layers on show', () => {
+		const store = translationStore({ isHidingTranslations: true })
+		expect(paths(store.getSnapshot().layers)).toEqual([
+			[ENGLISH.path, ENGLISH_TEST.path],
+			['app.ts', 'app.spec.ts'],
+		])
+		expect(store.getSnapshot().groupLayers).toBe(TRANSLATION_LAYERS)
+		store.dispatch({ type: 'hide-translations', isHiding: false })
+		expect(store.getSnapshot().layers).toBe(TRANSLATION_LAYERS)
+		expect(hiddenTranslationPaths(store.getSnapshot()).size).toBe(0)
+	})
+
+	it('keeps a single changed locale file visible', () => {
+		const layers = [layer('only', GERMAN)]
+		const store = createPanelStore(layers, {
+			status: '',
+			savePosition: vi.fn(),
+			isHidingTranslations: true,
+		})
+		expect(store.getSnapshot().layers).toBe(layers)
+		expect(hiddenTranslationPaths(store.getSnapshot()).size).toBe(0)
+	})
+
+	it('uses the whole pull request to filter a Priority section containing only a translation', () => {
+		const store = translationStore({ position: { isPriority: true }, isHidingTranslations: true })
+		expect(store.getSnapshot().layers.map((entry) => entry.id)).toEqual(['source'])
+		expect(paths(store.getSnapshot().layers)).toEqual([[ENGLISH.path, ENGLISH_TEST.path]])
+		expect(store.getSnapshot().priorityLayers).toBe(TRANSLATION_PRIORITY)
+		store.dispatch({ type: 'set-mode', mode: 'layers' })
+		expect(store.getSnapshot().layers.map((entry) => entry.id)).toEqual(['source', 'app'])
+	})
+
+	it('skips translated files in both directions and skips the empty layer', () => {
+		const store = translationStore({ isHidingTests: true, isHidingTranslations: true })
+		expect(currentFile(store.getSnapshot())?.path).toBe(ENGLISH.path)
+		store.dispatch({ type: 'next-file' })
+		expect(currentFile(store.getSnapshot())?.path).toBe('app.ts')
+		store.dispatch({ type: 'next-file' })
+		expect(currentFile(store.getSnapshot())?.path).toBe('app.ts')
+		store.dispatch({ type: 'previous-file' })
+		expect(currentFile(store.getSnapshot())?.path).toBe(ENGLISH.path)
+	})
+
+	it('moves the cursor to the next shown file when its translation is hidden', () => {
+		const store = translationStore({ position: { layerIndex: 1, fileIndex: 0 } })
+		expect(currentFile(store.getSnapshot())?.path).toBe(GERMAN.path)
+		store.dispatch({ type: 'hide-translations', isHiding: true })
+		expect(currentFile(store.getSnapshot())?.path).toBe('app.ts')
+		store.dispatch({ type: 'hide-translations', isHiding: false })
+		expect(currentFile(store.getSnapshot())?.path).toBe('app.ts')
+	})
+
+	it('moves the cursor to the last shown file before a hidden translation at the end', () => {
+		const store = createPanelStore([layer('text', ENGLISH, GERMAN, FRENCH)], {
+			status: '',
+			savePosition: vi.fn(),
+			position: { fileIndex: 2 },
+		})
+		store.dispatch({ type: 'hide-translations', isHiding: true })
+		expect(currentFile(store.getSnapshot())?.path).toBe(ENGLISH.path)
+	})
+
+	it('keeps the cursor on a source copy when other files disappear', () => {
+		const store = translationStore()
+		store.dispatch({ type: 'hide-translations', isHiding: true })
+		expect(currentFile(store.getSnapshot())?.path).toBe(ENGLISH.path)
+	})
+
+	it.each(['tests-first', 'translations-first'])(
+		'combines both filters with %s and turns either off independently',
+		(order) => {
+			const store = translationStore()
+			const first = order === 'tests-first' ? 'hide-tests' : 'hide-translations'
+			const second = order === 'tests-first' ? 'hide-translations' : 'hide-tests'
+			store.dispatch({ type: first, isHiding: true })
+			store.dispatch({ type: second, isHiding: true })
+			expect(paths(store.getSnapshot().layers)).toEqual([[ENGLISH.path], ['app.ts']])
+			store.dispatch({ type: 'hide-translations', isHiding: false })
+			expect(paths(store.getSnapshot().layers)).toEqual([
+				[ENGLISH.path],
+				[GERMAN.path, FRENCH.path],
+				['app.ts'],
+			])
+			store.dispatch({ type: 'hide-translations', isHiding: true })
+			store.dispatch({ type: 'hide-tests', isHiding: false })
+			expect(paths(store.getSnapshot().layers)).toEqual([
+				[ENGLISH.path, ENGLISH_TEST.path],
+				['app.ts', 'app.spec.ts'],
+			])
+		},
+	)
+
+	it('recomputes translation families after the grouping changes', () => {
+		const store = translationStore({ isHidingTranslations: true })
+		const updated = [layer('only-german', GERMAN)]
+		store.dispatch({ type: 'labels', layers: updated, status: 'Updated' })
+		expect(store.getSnapshot().layers).toBe(updated)
+		expect(hiddenTranslationPaths(store.getSnapshot())).toEqual(new Set())
+	})
+
+	it('filters Priority sections arriving after the switch was turned on', () => {
+		const store = translationStore({ isHidingTranslations: true })
+		store.dispatch({ type: 'set-mode', mode: 'priority' })
+		store.dispatch({
+			type: 'priorities',
+			layers: [layer('new', GERMAN, ENGLISH)],
+			status: 'Updated',
+		})
+		expect(paths(store.getSnapshot().layers)).toEqual([[ENGLISH.path]])
 	})
 })
