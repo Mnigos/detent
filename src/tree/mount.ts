@@ -1,7 +1,7 @@
 import type { ContentScriptContext } from 'wxt/utils/content-script-context'
 import { LOADING_TEXT, showAnalysisBadge, showKeyBadge } from '@/src/lib/panel/analysis-badge'
 import { observeMutations, stickyHeaderHeight } from '@/src/lib/panel/github-dom'
-import { toggleHideTests } from '@/src/lib/panel/hide-tests'
+import { toggleHideTests, toggleHideTranslations } from '@/src/lib/panel/hide-tests'
 import { panelKeyAction } from '@/src/lib/panel/keys'
 import { anchorPosition, heldReviewAnchor, revealAnchor } from '@/src/lib/panel/review-anchor'
 import { createReviewSession } from '@/src/lib/panel/session'
@@ -38,6 +38,7 @@ export async function startTree(ctx: ContentScriptContext, location: PullRequest
 		onToggleSection: (id: string) => store.dispatch({ type: 'toggle-section', id }),
 		onSetMode: (mode: ViewMode) => store.dispatch({ type: 'set-mode', mode }),
 		onToggleTests: () => toggleHideTests(store),
+		onToggleTranslations: () => toggleHideTranslations(store),
 	}
 
 	// The ranking is a separate model request, made only once Priority Review is on screen. It

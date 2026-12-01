@@ -37,6 +37,9 @@ On the Changes page, Priority sorts the files into Urgent (at most 10), High, Me
 Hide tests
 A switch next to Layers | Priority | Files, and a Hide tests button in the classic panel, take test files off the page: their tree rows, their diffs and any step left empty. j/k, n/p and the viewed counters skip them. A line above the files says how many are hidden, with Show to bring them back. The choice holds across pull requests.
 
+Hide translations
+A globe switch next to Hide tests, and a Hide i18n button in the classic panel, take translated copies off the page the same way. Files whose paths differ only by a locale, such as messages/en.ts and messages/de.ts, keep one source copy on screen: English when it is there.
+
 Large pull requests
 On a pull request with more than 300 changed files or 20,000 changed lines, detent waits for a click on its badge before it groups the files. The header's lines of code are still counted.
 
@@ -72,7 +75,7 @@ headers, and opens screenshots and other images from GitHub descriptions and com
 storage
 
 : Keeps, in `chrome.storage.local`, the settings (provider, OpenRouter key, OpenRouter and ChatGPT model,
-  the four popup switches), the Hide tests choice, cached step groupings and priority rankings per pull
+  the four popup switches), the Hide tests and Hide translations choices, cached step groupings and priority rankings per pull
   request and diff revision, cached diff sizes and merge states for lists and headers, GitHub rate-limit
   pauses, and the local usage counters. `chrome.storage.session` holds the review position on an open pull
   request and the click that lets a large pull request be grouped, until the browser closes. ChatGPT tokens
@@ -90,7 +93,7 @@ declarativeNetRequestWithHostAccess
 
 Host `https://github.com/*`
 
-: The content script runs on github.com and renders the steps, Priority Review, Hide tests, list sizes,
+: The content script runs on github.com and renders the steps, Priority Review, Hide tests, Hide translations, list sizes,
   conflict markers, header code lines and the image preview inside GitHub's pages, and, when that switch
   is on, turns a double-click on a pull request's file into a click on GitHub's Viewed checkbox. It matches the whole site
   because GitHub moves between pages without reloading, so a script matched only on `/pull/` or `/pulls`

@@ -1,7 +1,12 @@
 import { useSyncExternalStore } from 'react'
-import { toggleHideTests } from '@/src/lib/panel/hide-tests'
+import { toggleHideTests, toggleHideTranslations } from '@/src/lib/panel/hide-tests'
 import { currentFile, isLayerComplete, type PanelStore } from '@/src/lib/panel/store'
-import { hiddenTestPaths, hiddenTestsHint } from '@/src/lib/panel/test-filter'
+import {
+	hiddenTestPaths,
+	hiddenTestsHint,
+	hiddenTranslationPaths,
+	hiddenTranslationsHint,
+} from '@/src/lib/panel/test-filter'
 import { FileList } from './FileList'
 import { LayerList } from './LayerList'
 import { Toast } from './Toast'
@@ -20,6 +25,7 @@ export function Panel({ store, onScrollToFile, onToggleViewed }: PanelProps) {
 	const state = useSyncExternalStore(store.subscribe, store.getSnapshot)
 	const layer = state.layers[state.layerIndex]
 	const hiddenTests = hiddenTestPaths(state).size
+	const hiddenTranslations = hiddenTranslationPaths(state).size
 
 	if (state.isCollapsed)
 		return (
@@ -55,19 +61,22 @@ export function Panel({ store, onScrollToFile, onToggleViewed }: PanelProps) {
 				>
 					Raw order
 				</button>
-				<button
-					type="button"
-					onClick={() => toggleHideTests(store)}
-					aria-pressed={state.isHidingTests}
+				<FilterButton
+					label="Hide tests"
 					title={state.isHidingTests ? 'Show test files' : 'Hide test files'}
-					className={`rounded border px-2 py-0.5 text-[11px] ${
-						state.isHidingTests
-							? 'border-sky-500 bg-sky-500/15 text-sky-700 dark:text-sky-300'
-							: 'border-neutral-300 text-neutral-600 dark:border-neutral-700 dark:text-neutral-400'
-					}`}
-				>
-					Hide tests
-				</button>
+					isPressed={state.isHidingTests}
+					onToggle={() => toggleHideTests(store)}
+				/>
+				<FilterButton
+					label="Hide i18n"
+					title={
+						state.isHidingTranslations
+							? 'Show translations'
+							: 'Hide translations, keeping one source copy (English) of each text'
+					}
+					isPressed={state.isHidingTranslations}
+					onToggle={() => toggleHideTranslations(store)}
+				/>
 				<button
 					type="button"
 					onClick={() => store.dispatch({ type: 'toggle-collapsed' })}
@@ -80,16 +89,13 @@ export function Panel({ store, onScrollToFile, onToggleViewed }: PanelProps) {
 
 			<div className="min-h-0 flex-1 overflow-y-auto">
 				{hiddenTests > 0 && (
-					<p className="px-4 pt-2 text-[11px] text-neutral-500" data-detent-hint="">
-						{hiddenTestsHint(hiddenTests)}
-						<button
-							type="button"
-							onClick={() => toggleHideTests(store)}
-							className="ml-1 text-sky-700 underline-offset-2 hover:underline dark:text-sky-300"
-						>
-							Show
-						</button>
-					</p>
+					<HiddenHint text={hiddenTestsHint(hiddenTests)} onShow={() => toggleHideTests(store)} />
+				)}
+				{hiddenTranslations > 0 && (
+					<HiddenHint
+						text={hiddenTranslationsHint(hiddenTranslations)}
+						onShow={() => toggleHideTranslations(store)}
+					/>
 				)}
 				<LayerList
 					layers={state.layers}
@@ -143,5 +149,45 @@ export function Panel({ store, onScrollToFile, onToggleViewed }: PanelProps) {
 
 			{state.toast && <Toast text={state.toast} />}
 		</aside>
+	)
+}
+
+interface FilterButtonProps {
+	label: string
+	title: string
+	isPressed: boolean
+	onToggle: () => void
+}
+
+function FilterButton({ label, title, isPressed, onToggle }: FilterButtonProps) {
+	return (
+		<button
+			type="button"
+			onClick={onToggle}
+			aria-pressed={isPressed}
+			title={title}
+			className={`rounded border px-2 py-0.5 text-[11px] ${
+				isPressed
+					? 'border-sky-500 bg-sky-500/15 text-sky-700 dark:text-sky-300'
+					: 'border-neutral-300 text-neutral-600 dark:border-neutral-700 dark:text-neutral-400'
+			}`}
+		>
+			{label}
+		</button>
+	)
+}
+
+function HiddenHint({ text, onShow }: { text: string; onShow: () => void }) {
+	return (
+		<p className="px-4 pt-2 text-[11px] text-neutral-500" data-detent-hint="">
+			{text}
+			<button
+				type="button"
+				onClick={onShow}
+				className="ml-1 text-sky-700 underline-offset-2 hover:underline dark:text-sky-300"
+			>
+				Show
+			</button>
+		</p>
 	)
 }

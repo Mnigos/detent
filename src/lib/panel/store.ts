@@ -1,5 +1,5 @@
 import type { FileRole } from '../layers/roles'
-import { isTestFile, withoutTests } from './test-filter'
+import { hiddenFileFilter, withoutFiles } from './test-filter'
 
 export interface PanelFile {
 	path: string
@@ -47,6 +47,8 @@ export interface PanelState extends PanelPosition {
 	isTrailingExpanded: boolean
 	/** Test files are filtered out of `layers`; the group and priority layers keep them. */
 	isHidingTests: boolean
+	/** Translated copies are filtered out of `layers`; each family keeps its source copy. */
+	isHidingTranslations: boolean
 	toast?: string
 }
 
@@ -68,6 +70,7 @@ export type PanelAction =
 	| { type: 'viewed'; paths: ReadonlySet<string>; silent?: boolean }
 	| { type: 'dismiss-toast' }
 	| { type: 'hide-tests'; isHiding: boolean }
+	| { type: 'hide-translations'; isHiding: boolean }
 
 export const TOAST_MILLISECONDS = 2000
 
@@ -172,7 +175,7 @@ function applyViewed(state: PanelState, paths: ReadonlySet<string>, silent = fal
 
 // New sections keep the reviewer on the same file wherever it landed. `source` is unfiltered.
 function showSections(state: PanelState, source: PanelLayer[]): PanelState {
-	const layers = state.isHidingTests ? withoutTests(source) : source
+	const layers = withoutFiles(source, hiddenFileFilter(state))
 	const path = currentFile(state)?.path
 	const moved = readingOrder(layers).find(
 		(entry) => layers[entry.layerIndex]?.files[entry.fileIndex]?.path === path,
@@ -181,21 +184,28 @@ function showSections(state: PanelState, source: PanelLayer[]): PanelState {
 	return clampPosition({ ...state, ...moved, layers })
 }
 
-// A test file being hidden hands the cursor to the next file still shown, or the last one before it.
-function hideTests(state: PanelState, isHiding: boolean): PanelState {
-	if (isHiding === state.isHidingTests) return state
+type FilterSwitch = Pick<PanelState, 'isHidingTests'> | Pick<PanelState, 'isHidingTranslations'>
+
+// A file being hidden hands the cursor to the next file still shown, or the last one before it.
+function setFilter(state: PanelState, change: FilterSwitch): PanelState {
+	const next = { ...state, ...change }
+	if (
+		next.isHidingTests === state.isHidingTests &&
+		next.isHidingTranslations === state.isHidingTranslations
+	)
+		return state
 
 	const source = state.isPriority ? state.priorityLayers : state.groupLayers
-	const next = { ...state, isHidingTests: isHiding }
+	const isHidden = hiddenFileFilter(next)
 	const file = currentFile(state)
-	if (!isHiding || !file || !isTestFile(file)) return showSections(next, source)
+	if (!file || !isHidden(file)) return showSections(next, source)
 
 	const order = readingOrder(state.layers)
 	const from = positionOf(order, state)
 	const shown = (entry: { layerIndex: number; fileIndex: number }) => {
 		const candidate = state.layers[entry.layerIndex]?.files[entry.fileIndex]
 
-		return candidate !== undefined && !isTestFile(candidate)
+		return candidate !== undefined && !isHidden(candidate)
 	}
 	const target = order.slice(from + 1).find(shown) ?? order.slice(0, from).reverse().find(shown)
 	const moved = showSections({ ...next, ...target }, source)
@@ -289,7 +299,9 @@ function reduce(state: PanelState, action: PanelAction): PanelState {
 		case 'dismiss-toast':
 			return state.toast === undefined ? state : { ...state, toast: undefined }
 		case 'hide-tests':
-			return hideTests(state, action.isHiding)
+			return setFilter(state, { isHidingTests: action.isHiding })
+		case 'hide-translations':
+			return setFilter(state, { isHidingTranslations: action.isHiding })
 	}
 }
 
@@ -309,6 +321,7 @@ export interface PanelStoreOptions {
 	priorityStatus?: string
 	collapsedSections?: Iterable<string>
 	isHidingTests?: boolean
+	isHidingTranslations?: boolean
 }
 
 export function createPanelStore(layers: PanelLayer[], options: PanelStoreOptions): PanelStore {
@@ -330,11 +343,14 @@ export function createPanelStore(layers: PanelLayer[], options: PanelStoreOption
 		isAnalyzing: false,
 		isTrailingExpanded: false,
 		isHidingTests: false,
+		isHidingTranslations: false,
 	})
 	const currentId = initial.layers[initial.layerIndex]?.id
 	let state =
 		currentId && initial.collapsedSections.has(currentId) ? unfold(initial, currentId) : initial
 	if (options.isHidingTests) state = reducePanel(state, { type: 'hide-tests', isHiding: true })
+	if (options.isHidingTranslations)
+		state = reducePanel(state, { type: 'hide-translations', isHiding: true })
 	const listeners = new Set<() => void>()
 	let toastTimer: ReturnType<typeof setTimeout> | undefined
 

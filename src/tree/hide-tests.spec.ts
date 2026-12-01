@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeBrowser } from 'wxt/testing/fake-browser'
 import { ContentScriptContext } from 'wxt/utils/content-script-context'
-import { followHideTests, HIDE_TESTS_KEY } from '../lib/panel/hide-tests'
+import { followHideFilters, HIDE_TESTS_KEY } from '../lib/panel/hide-tests'
 import { createReviewSession } from '../lib/panel/session'
 import { createPanelStore, currentFile } from '../lib/panel/store'
 import {
@@ -40,7 +40,7 @@ beforeEach(async () => {
 	vi.useFakeTimers()
 	vi.stubGlobal('scrollTo', vi.fn())
 	store = createPanelStore(LAYERS, { status: 'Ready', savePosition: vi.fn() })
-	stopFollowing = followHideTests(store)
+	stopFollowing = followHideFilters(store)
 	vi.mocked(createReviewSession).mockResolvedValue({ store, anchorIds, stop: vi.fn() })
 	ctx = new ContentScriptContext('hide-tests-test')
 	tree = await startTree(ctx, { owner: 'owner', repo: 'repo', number: 1, tab: 'changes' })

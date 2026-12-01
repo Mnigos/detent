@@ -3,7 +3,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeBrowser } from 'wxt/testing/fake-browser'
-import { HIDE_TESTS_KEY } from '@/src/lib/panel/hide-tests'
+import { HIDE_TESTS_KEY, HIDE_TRANSLATIONS_KEY } from '@/src/lib/panel/hide-tests'
 import { createPanelStore, type PanelLayer, type PanelStore } from '@/src/lib/panel/store'
 import { Panel } from './Panel'
 
@@ -71,5 +71,116 @@ describe('Panel Hide tests', () => {
 		expect(button('Hide tests')?.getAttribute('aria-pressed')).toBe('false')
 		expect(host.textContent).toContain('a.spec.ts')
 		expect(hint()).toBeNull()
+	})
+})
+
+const TRANSLATION_LAYERS: PanelLayer[] = [
+	{
+		id: 'text',
+		name: 'Source text',
+		summary: '',
+		isTrailing: false,
+		files: [
+			file('messages/en.ts', 'server'),
+			file('messages/de.ts', 'server'),
+			file('messages/en.spec.ts', 'test'),
+		],
+	},
+	{
+		id: 'translated',
+		name: 'Translated text',
+		summary: '',
+		isTrailing: false,
+		files: [file('messages/fr.ts', 'server')],
+	},
+]
+const translationHint = () =>
+	[...host.querySelectorAll('[data-detent-hint]')].find((element) =>
+		element.textContent?.includes('translation'),
+	)
+
+function renderTranslations(options: Partial<Parameters<typeof createPanelStore>[1]> = {}) {
+	store = createPanelStore(TRANSLATION_LAYERS, {
+		status: 'Ready',
+		savePosition: vi.fn(),
+		...options,
+	})
+	act(() => root.render(<Panel store={store} onScrollToFile={vi.fn()} onToggleViewed={vi.fn()} />))
+}
+
+describe('Panel Hide translations', () => {
+	it('shows an unpressed Hide i18n button and no translation hint by default', () => {
+		renderTranslations()
+		expect(button('Hide i18n')?.getAttribute('aria-pressed')).toBe('false')
+		expect(button('Hide i18n')?.title).toBe(
+			'Hide translations, keeping one source copy (English) of each text',
+		)
+		expect(host.textContent).toContain('de.ts')
+		expect(translationHint()).toBeUndefined()
+	})
+
+	it('hides translated files and the empty layer, saves the choice and restores them with Show', async () => {
+		renderTranslations()
+		act(() => button('Hide i18n')?.click())
+		expect(button('Hide i18n')?.getAttribute('aria-pressed')).toBe('true')
+		expect(button('Hide i18n')?.title).toBe('Show translations')
+		expect(host.textContent).not.toContain('de.ts')
+		expect(host.textContent).not.toContain('Translated text')
+		expect(host.textContent).toContain('en.ts')
+		expect(host.textContent).toContain('en.spec.ts')
+		expect(host.querySelector('ol')?.children).toHaveLength(1)
+		expect(translationHint()?.textContent).toContain('2 translations hidden')
+		await vi.waitFor(async () =>
+			expect(await fakeBrowser.storage.local.get(null)).toEqual({ [HIDE_TRANSLATIONS_KEY]: true }),
+		)
+		act(() => translationHint()?.querySelector('button')?.click())
+		expect(button('Hide i18n')?.getAttribute('aria-pressed')).toBe('false')
+		expect(host.textContent).toContain('de.ts')
+		expect(host.textContent).toContain('Translated text')
+		expect(translationHint()).toBeUndefined()
+		await vi.waitFor(async () =>
+			expect(await fakeBrowser.storage.local.get(HIDE_TRANSLATIONS_KEY)).toEqual({
+				[HIDE_TRANSLATIONS_KEY]: false,
+			}),
+		)
+	})
+
+	it('shows both hints and restores translations without restoring tests', async () => {
+		renderTranslations()
+		act(() => {
+			button('Hide tests')?.click()
+			button('Hide i18n')?.click()
+		})
+		expect(host.querySelectorAll('[data-detent-hint]')).toHaveLength(2)
+		expect(host.textContent).not.toContain('en.spec.ts')
+		expect(host.textContent).not.toContain('de.ts')
+		act(() => translationHint()?.querySelector('button')?.click())
+		expect(host.textContent).toContain('de.ts')
+		expect(host.textContent).not.toContain('en.spec.ts')
+		expect(button('Hide tests')?.getAttribute('aria-pressed')).toBe('true')
+		expect(host.querySelectorAll('[data-detent-hint]')).toHaveLength(1)
+		await vi.waitFor(async () =>
+			expect(await fakeBrowser.storage.local.get(null)).toEqual({
+				[HIDE_TESTS_KEY]: true,
+				[HIDE_TRANSLATIONS_KEY]: false,
+			}),
+		)
+	})
+
+	it('shows a pressed switch without a hint when only one locale changed', () => {
+		store = createPanelStore(
+			[{ ...(TRANSLATION_LAYERS[0] as PanelLayer), files: [file('messages/de.ts', 'server')] }],
+			{
+				status: '',
+				savePosition: vi.fn(),
+				isHidingTranslations: true,
+			},
+		)
+		act(() =>
+			root.render(<Panel store={store} onScrollToFile={vi.fn()} onToggleViewed={vi.fn()} />),
+		)
+		expect(button('Hide i18n')?.getAttribute('aria-pressed')).toBe('true')
+		expect(host.textContent).toContain('de.ts')
+		expect(translationHint()).toBeUndefined()
 	})
 })

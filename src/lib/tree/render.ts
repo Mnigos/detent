@@ -7,7 +7,13 @@ import {
 	type ViewMode,
 	viewedCount,
 } from '../panel/store'
-import { hiddenTestPaths, hiddenTestsHint } from '../panel/test-filter'
+import {
+	hiddenPaths,
+	hiddenTestPaths,
+	hiddenTestsHint,
+	hiddenTranslationPaths,
+	hiddenTranslationsHint,
+} from '../panel/test-filter'
 import { buildFolderTree, type TreeNode } from './folders'
 import { createModeToggle, PRIORITY_REVIEW } from './mode-toggle'
 import { checkIcon, type TreeTemplates } from './native'
@@ -34,6 +40,7 @@ export interface TreeHandlers {
 	onToggleSection: (id: string) => void
 	onSetMode: (mode: ViewMode) => void
 	onToggleTests: () => void
+	onToggleTranslations: () => void
 }
 
 export interface TreeView {
@@ -50,16 +57,21 @@ export function createTreeView(
 	const root = document.createElement('div')
 	root.id = TREE_ID
 	// The toggle sits above GitHub's own tree so it stays reachable in Files mode, where our list is hidden.
-	const modes = createModeToggle(handlers.onSetMode, handlers.onToggleTests)
+	const modes = createModeToggle(
+		handlers.onSetMode,
+		handlers.onToggleTests,
+		handlers.onToggleTranslations,
+	)
 	const toggle = modes.element
 	const hint = createHiddenTestsHint(handlers.onToggleTests)
+	const translationsHint = createHiddenTestsHint(handlers.onToggleTranslations)
 	const nativeRows = createNativeRowFilter(anchorIds.keys())
 	const list = document.createElement('ul')
 	list.setAttribute('role', 'tree')
 	list.setAttribute('aria-label', 'Layers')
 	const footer = document.createElement('div')
 	footer.className = 'fgColor-muted f6 px-2 py-1'
-	root.append(hint.element, list, footer)
+	root.append(hint.element, translationsHint.element, list, footer)
 	let attached: HTMLUListElement | undefined
 	let rendered: PanelState | undefined
 	let renderedFilter = ''
@@ -222,6 +234,7 @@ export function createTreeView(
 		left.isPriority === right.isPriority &&
 		left.isTrailingExpanded === right.isTrailingExpanded &&
 		left.isHidingTests === right.isHidingTests &&
+		left.isHidingTranslations === right.isHidingTranslations &&
 		left.layers.every(
 			(layer, index) => isExpanded(index, layer, left) === isExpanded(index, layer, right),
 		)
@@ -305,9 +318,11 @@ export function createTreeView(
 			}
 			native.style.display = state.isRaw ? '' : 'none'
 			list.hidden = state.isRaw
-			const hidden = hiddenTestPaths(state)
-			nativeRows.apply(native, hidden)
-			hint.update(hidden.size > 0 ? hiddenTestsHint(hidden.size) : undefined)
+			nativeRows.apply(native, hiddenPaths(state))
+			const tests = hiddenTestPaths(state).size
+			hint.update(tests > 0 ? hiddenTestsHint(tests) : undefined)
+			const translations = hiddenTranslationPaths(state).size
+			translationsHint.update(translations > 0 ? hiddenTranslationsHint(translations) : undefined)
 			const query = document.querySelector<HTMLInputElement>(FILTER_INPUT)?.value.trim() ?? ''
 			const matches = query
 				? [...native.querySelectorAll('a[href^="#diff-"]')].map((anchor) =>
