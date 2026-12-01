@@ -118,8 +118,8 @@ export function createModeToggle(
 				translations,
 				state.isHidingTranslations,
 				state.isHidingTranslations
-					? 'Show translations'
-					: 'Hide translations, keeping one source copy (English) of each text',
+					? 'Show translated copies'
+					: 'Hide translated copies and keep only the source file',
 			)
 		},
 	}

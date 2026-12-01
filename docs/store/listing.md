@@ -38,7 +38,7 @@ Hide tests
 A switch next to Layers | Priority | Files, and a Hide tests button in the classic panel, take test files off the page: their tree rows, their diffs and any step left empty. j/k, n/p and the viewed counters skip them. A line above the files says how many are hidden, with Show to bring them back. The choice holds across pull requests.
 
 Hide translations
-A globe switch next to Hide tests, and a Hide i18n button in the classic panel, take translated copies off the page the same way. Files whose paths differ only by a locale, such as messages/en.ts and messages/de.ts, keep one source copy on screen: English when it is there.
+The globe switch next to Hide tests, or the Hide i18n button in the classic panel, hides translated copies the same way. When two or more changed files differ only by locale, one source copy stays on screen: the file without a locale if it changed, else English, else the first locale by name.
 
 Large pull requests
 On a pull request with more than 300 changed files or 20,000 changed lines, detent waits for a click on its badge before it groups the files. The header's lines of code are still counted.

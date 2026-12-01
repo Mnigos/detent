@@ -81,8 +81,8 @@ export function Panel({ store, onScrollToFile, onToggleViewed }: PanelProps) {
 						label="Hide i18n"
 						title={
 							state.isHidingTranslations
-								? 'Show translations'
-								: 'Hide translations, keeping one source copy (English) of each text'
+								? 'Show translated copies'
+								: 'Hide translated copies and keep only the source file'
 						}
 						isPressed={state.isHidingTranslations}
 						onToggle={() => toggleHideTranslations(store)}
