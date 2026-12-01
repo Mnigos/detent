@@ -1,4 +1,5 @@
 import { type PanelState, type ViewMode, viewModeOf } from '../panel/store'
+import { hasTestFiles, hasTranslationFiles } from '../panel/test-filter'
 
 export const TOGGLE_ID = 'detent-tree-toggle'
 export const PRIORITY_REVIEW = 'Priority Review'
@@ -68,6 +69,12 @@ function filterButton(label: string, icon: string, onClick: () => void) {
 	return button
 }
 
+// Primer's button class sets its own display, so `hidden` alone would not hide it.
+function showWhen(button: HTMLButtonElement, isShown: boolean) {
+	const display = isShown ? '' : 'none'
+	if (button.style.display !== display) button.style.display = display
+}
+
 function showPressed(button: HTMLButtonElement, isPressed: boolean, title: string) {
 	button.dataset.variant = isPressed ? 'default' : 'invisible'
 	button.setAttribute('aria-pressed', String(isPressed))
@@ -76,7 +83,7 @@ function showPressed(button: HTMLButtonElement, isPressed: boolean, title: strin
 
 /**
  * Layers | Priority | Files and the Hide tests and Hide translations switches, styled as small
- * Primer buttons from the page.
+ * Primer buttons from the page. A switch shows only when the pull request has files it would hide.
  */
 export function createModeToggle(
 	onSetMode: (mode: ViewMode) => void,
@@ -95,7 +102,6 @@ export function createModeToggle(
 	})
 	const tests = filterButton(HIDE_TESTS_LABEL, BEAKER, onToggleTests)
 	tests.dataset.detentTests = ''
-	tests.style.marginLeft = 'auto'
 	const translations = filterButton(HIDE_TRANSLATIONS_LABEL, GLOBE, onToggleTranslations)
 	translations.dataset.detentTranslations = ''
 	element.append(...buttons, tests, translations)
@@ -109,6 +115,13 @@ export function createModeToggle(
 				button.dataset.variant = isPressed ? 'default' : 'invisible'
 				button.setAttribute('aria-pressed', String(isPressed))
 			}
+			// Each switch shows only when the pull request has files it would hide; the first one shown
+			// takes the free space so the pair stays at the right edge.
+			const hasTests = hasTestFiles(state)
+			showWhen(tests, hasTests)
+			showWhen(translations, hasTranslationFiles(state))
+			tests.style.marginLeft = 'auto'
+			translations.style.marginLeft = hasTests ? '' : 'auto'
 			showPressed(
 				tests,
 				state.isHidingTests,

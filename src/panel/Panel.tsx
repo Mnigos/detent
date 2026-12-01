@@ -2,6 +2,8 @@ import { useSyncExternalStore } from 'react'
 import { toggleHideTests, toggleHideTranslations } from '@/src/lib/panel/hide-tests'
 import { currentFile, isLayerComplete, type PanelStore } from '@/src/lib/panel/store'
 import {
+	hasTestFiles,
+	hasTranslationFiles,
 	hiddenTestPaths,
 	hiddenTestsHint,
 	hiddenTranslationPaths,
@@ -26,6 +28,8 @@ export function Panel({ store, onScrollToFile, onToggleViewed }: PanelProps) {
 	const layer = state.layers[state.layerIndex]
 	const hiddenTests = hiddenTestPaths(state).size
 	const hiddenTranslations = hiddenTranslationPaths(state).size
+	const hasTests = hasTestFiles(state)
+	const hasTranslations = hasTranslationFiles(state)
 
 	if (state.isCollapsed)
 		return (
@@ -69,25 +73,32 @@ export function Panel({ store, onScrollToFile, onToggleViewed }: PanelProps) {
 				>
 					`
 				</button>
-				{/* The filters get their own row: four buttons do not fit beside the title in w-80. */}
-				<div className="flex basis-full gap-2">
-					<FilterButton
-						label="Hide tests"
-						title={state.isHidingTests ? 'Show test files' : 'Hide test files'}
-						isPressed={state.isHidingTests}
-						onToggle={() => toggleHideTests(store)}
-					/>
-					<FilterButton
-						label="Hide i18n"
-						title={
-							state.isHidingTranslations
-								? 'Show translated copies'
-								: 'Hide translated copies and keep only the source file'
-						}
-						isPressed={state.isHidingTranslations}
-						onToggle={() => toggleHideTranslations(store)}
-					/>
-				</div>
+				{/* The filters get their own row: four buttons do not fit beside the title in w-80. Each
+				    shows only when the pull request has files it would hide. */}
+				{(hasTests || hasTranslations) && (
+					<div className="flex basis-full gap-2">
+						{hasTests && (
+							<FilterButton
+								label="Hide tests"
+								title={state.isHidingTests ? 'Show test files' : 'Hide test files'}
+								isPressed={state.isHidingTests}
+								onToggle={() => toggleHideTests(store)}
+							/>
+						)}
+						{hasTranslations && (
+							<FilterButton
+								label="Hide i18n"
+								title={
+									state.isHidingTranslations
+										? 'Show translated copies'
+										: 'Hide translated copies and keep only the source file'
+								}
+								isPressed={state.isHidingTranslations}
+								onToggle={() => toggleHideTranslations(store)}
+							/>
+						)}
+					</div>
+				)}
 			</header>
 
 			<div className="min-h-0 flex-1 overflow-y-auto">

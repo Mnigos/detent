@@ -45,6 +45,14 @@ export function hiddenFileFilter(state: FilterState): (file: PanelFile) => boole
 	return (file) => (state.isHidingTests && isTestFile(file)) || translations.has(file.path)
 }
 
+/** The pull request has a test file, so the Hide tests switch has something to take off the page. */
+export const hasTestFiles = (state: Pick<PanelState, 'groupLayers'>) =>
+	state.groupLayers.some((layer) => layer.files.some(isTestFile))
+
+/** The pull request has a translated copy, so the Hide translations switch has something to hide. */
+export const hasTranslationFiles = (state: Pick<PanelState, 'groupLayers'>) =>
+	translationFiles(state).size > 0
+
 const filesOf = (state: PanelState) => [...state.groupLayers, ...state.priorityLayers]
 
 /** The test files the filter takes off the page; empty while tests are shown. */

@@ -19,12 +19,13 @@ toolbar popup.
   classic panel's header, take test files off the page: their tree rows, their diffs, and any layer
   left empty. Viewed counters, j/k, n/p and the jump to the next unviewed file skip them, and a line
   above the files says how many are hidden, with Show to bring them back. The diff is not fetched
-  again. The choice holds across pull requests and tabs.
+  again. The choice holds across pull requests and tabs. The switch shows only on a pull request
+  with test files.
 - **Hide translations.** The globe switch next to Hide tests, or the Hide i18n button in the
   classic panel, hides translated copies the same way. When at least two changed files differ only
   by locale (`messages/en.ts` and `messages/de.ts`), one source copy stays on screen: the file
   without a locale if it changed (`README.md` next to `README.de.md`), else English, else the first
-  locale by name.
+  locale by name. The switch shows only on a pull request with such files.
 - **Priority Review.** A third mode in the Changes page file tree (Layers | Priority | Files) ranks
   the files into Urgent (at most 10), High, Medium and Low.
 - **Diff size and conflicts on pull request lists.** Each row of `/<owner>/<repo>/pulls` shows
