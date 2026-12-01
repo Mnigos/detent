@@ -165,7 +165,7 @@ describe('Panel Hide translations', () => {
 		)
 	})
 
-	it('shows a pressed switch without a hint when only one locale changed', () => {
+	it('hides the switch and the hint when only one locale changed', () => {
 		store = createPanelStore(
 			[{ ...(TRANSLATION_LAYERS[0] as PanelLayer), files: [file('messages/de.ts', 'server')] }],
 			{
@@ -177,8 +177,26 @@ describe('Panel Hide translations', () => {
 		act(() =>
 			root.render(<Panel store={store} onScrollToFile={vi.fn()} onToggleViewed={vi.fn()} />),
 		)
-		expect(button('Hide i18n')?.getAttribute('aria-pressed')).toBe('true')
+		expect(button('Hide i18n')).toBeUndefined()
+		expect(button('Hide tests')).toBeUndefined()
 		expect(host.textContent).toContain('de.ts')
 		expect(translationHint()).toBeUndefined()
+	})
+
+	it('shows only the switch whose files the pull request has', () => {
+		store = createPanelStore(
+			[
+				{
+					...(TRANSLATION_LAYERS[0] as PanelLayer),
+					files: [file('messages/en.ts', 'server'), file('messages/de.ts', 'server')],
+				},
+			],
+			{ status: '', savePosition: vi.fn() },
+		)
+		act(() =>
+			root.render(<Panel store={store} onScrollToFile={vi.fn()} onToggleViewed={vi.fn()} />),
+		)
+		expect(button('Hide i18n')).toBeDefined()
+		expect(button('Hide tests')).toBeUndefined()
 	})
 })

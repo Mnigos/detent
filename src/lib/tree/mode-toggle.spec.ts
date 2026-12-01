@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createPanelStore } from '../panel/store'
+import type { FileRole } from '../layers/roles'
+import { createPanelStore, type PanelLayer } from '../panel/store'
 import { createModeToggle, TOGGLE_ID } from './mode-toggle'
 
 const state = () => createPanelStore([], { status: '', savePosition: vi.fn() }).getSnapshot()
@@ -108,5 +109,85 @@ describe('Hide translations toggle', () => {
 		expect(onToggleTranslations).toHaveBeenCalledTimes(1)
 		expect(onToggleTests).not.toHaveBeenCalled()
 		expect(onSetMode).not.toHaveBeenCalled()
+	})
+})
+
+describe('filter switch visibility', () => {
+	const stateWith = (...files: [string, FileRole][]) => {
+		const layers: PanelLayer[] = [
+			{
+				id: 'all',
+				name: 'All',
+				summary: '',
+				isTrailing: false,
+				files: files.map(([path, role]) => ({ path, role, additions: 1, deletions: 0 })),
+			},
+		]
+
+		return createPanelStore(layers, { status: '', savePosition: vi.fn() }).getSnapshot()
+	}
+	const shown = (toggle: ReturnType<typeof createModeToggle>) => ({
+		tests:
+			toggle.element.querySelector<HTMLElement>('[data-detent-tests]')?.style.display !== 'none',
+		translations:
+			toggle.element.querySelector<HTMLElement>('[data-detent-translations]')?.style.display !==
+			'none',
+	})
+
+	it.each([
+		['neither', [['src/a.ts', 'server']], { tests: false, translations: false }],
+		[
+			'only tests',
+			[
+				['src/a.ts', 'server'],
+				['src/a.spec.ts', 'test'],
+			],
+			{ tests: true, translations: false },
+		],
+		[
+			'only translations',
+			[
+				['messages/en.ts', 'other'],
+				['messages/de.ts', 'other'],
+			],
+			{ tests: false, translations: true },
+		],
+		[
+			'both',
+			[
+				['src/a.spec.ts', 'test'],
+				['messages/en.ts', 'other'],
+				['messages/de.ts', 'other'],
+			],
+			{ tests: true, translations: true },
+		],
+	] as [string, [string, FileRole][], { tests: boolean; translations: boolean }][])(
+		'shows each switch only when the pull request has files it hides: %s',
+		(_name, files, expected) => {
+			const toggle = createModeToggle(vi.fn(), vi.fn(), vi.fn())
+			toggle.update(stateWith(...files))
+			expect(shown(toggle)).toEqual(expected)
+		},
+	)
+
+	it('hides the globe for a single changed locale, which has no source to keep', () => {
+		const toggle = createModeToggle(vi.fn(), vi.fn(), vi.fn())
+		toggle.update(stateWith(['messages/de.ts', 'other']))
+		expect(shown(toggle).translations).toBe(false)
+	})
+
+	it('keeps the globe at the right edge when the beaker is hidden', () => {
+		const toggle = createModeToggle(vi.fn(), vi.fn(), vi.fn())
+		const translations = toggle.element.querySelector<HTMLElement>('[data-detent-translations]')
+		toggle.update(stateWith(['messages/en.ts', 'other'], ['messages/de.ts', 'other']))
+		expect(translations?.style.marginLeft).toBe('auto')
+		toggle.update(
+			stateWith(
+				['src/a.spec.ts', 'test'],
+				['messages/en.ts', 'other'],
+				['messages/de.ts', 'other'],
+			),
+		)
+		expect(translations?.style.marginLeft).toBe('')
 	})
 })
